@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { invoke } from '@forge/bridge';
+import { invoke, router } from '@forge/bridge';
 import './App.css';
 
 const VERDICTS = {
@@ -14,6 +14,25 @@ const CONFIDENCE = {
   medium: 'Medium confidence',
   low: 'Low confidence',
 };
+
+function Evidence({ issues }) {
+  return (
+    <ul className="station__evidence">
+      {issues.map((issue) => (
+        <li key={issue.key}>
+          <button
+            type="button"
+            className="station__link"
+            onClick={() => router.navigate(`/browse/${issue.key}`)}
+          >
+            {issue.key}
+          </button>{' '}
+          {issue.summary}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function Station({ station, index }) {
   const verdict = VERDICTS[station.verdict];
@@ -30,6 +49,9 @@ function Station({ station, index }) {
         <h3 className="station__label">{station.label}</h3>
         <p className="station__verdict">{verdict.label}</p>
         <p className="station__summary">{station.summary}</p>
+        {station.evidence && station.evidence.length > 0 && (
+          <Evidence issues={station.evidence} />
+        )}
         <p className="station__confidence">{CONFIDENCE[station.confidence]}</p>
       </div>
     </li>
@@ -56,7 +78,7 @@ function App() {
   return (
     <main className="board">
       <header className={`board__header board__header--${readiness.verdict}`}>
-        <h1 className="board__title">Flight Director</h1>
+        <h1 className="board__title">Release readiness</h1>
         <p className="board__call">
           <span aria-hidden="true">{overall.symbol}</span> {overall.label}
         </p>
