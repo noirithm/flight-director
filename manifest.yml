@@ -1,0 +1,19 @@
+modules:
+  jira:projectPage:
+    - key: flight-director-hello-world-project-page
+      resource: main
+      resolver:
+        function: resolver
+      title: Flight Director
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: static/hello-world/build
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/1a15b453-2460-43c5-8c2d-6d3dd6a40d91
