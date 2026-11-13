@@ -18,7 +18,7 @@ const CONFIDENCE = {
 function Evidence({ issues }) {
   return (
     <ul className="station__evidence">
-      {issues.map((issue) => (
+      {issues.slice(0, 3).map((issue) => (
         <li key={issue.key}>
           <button
             type="button"
@@ -28,6 +28,18 @@ function Evidence({ issues }) {
             {issue.key}
           </button>{' '}
           {issue.summary}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Checks({ checks }) {
+  return (
+    <ul className="station__checks">
+      {checks.map((check) => (
+        <li key={check.id}>
+          {check.label}: <strong>{check.percent}%</strong>
         </li>
       ))}
     </ul>
@@ -49,6 +61,9 @@ function Station({ station, index }) {
         <h3 className="station__label">{station.label}</h3>
         <p className="station__verdict">{verdict.label}</p>
         <p className="station__summary">{station.summary}</p>
+        {station.checks && station.checks.length > 0 && (
+          <Checks checks={station.checks} />
+        )}
         {station.evidence && station.evidence.length > 0 && (
           <Evidence issues={station.evidence} />
         )}

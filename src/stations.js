@@ -1,12 +1,49 @@
-import { searchIssues } from './jira';
+import { searchIssues, searchIssueFields } from './jira';
+import { scoreTrust, trustVerdict } from './trust';
 
-const dataTrustStation = () => ({
-  id: 'data-trust',
-  label: 'Data Trust',
-  verdict: 'go',
-  confidence: 'high',
-  summary: 'Components, assignees and statuses are filled in on 94% of issues.',
-});
+const dataTrustStation = async (projectKey) => {
+  const base = { id: 'data-trust', label: 'Data Trust', checks: [] };
+
+  if (!projectKey) {
+    return {
+      ...base,
+      verdict: 'unverified',
+      confidence: 'low',
+      summary: 'No project is selected, so data quality cannot be measured.',
+    };
+  }
+
+  try {
+    const jql =
+      `project = "${projectKey}" AND statusCategory != Done ` +
+      `ORDER BY updated DESC`;
+    const issues = await searchIssueFields(
+      jql,
+      ['assignee', 'components', 'updated'],
+      100
+    );
+    const result = scoreTrust(issues);
+    const { verdict, confidence } = trustVerdict(result);
+
+    return {
+      ...base,
+      verdict,
+      confidence,
+      checks: result.checks,
+      summary: result.enough
+        ? `Data quality is ${result.score}% across ${result.total} open issues.`
+        : `Only ${result.total} open issues, which is too few to judge data quality.`,
+    };
+  } catch (error) {
+    console.error(error);
+    return {
+      ...base,
+      verdict: 'unverified',
+      confidence: 'low',
+      summary: 'Jira could not be read, so data quality is unknown.',
+    };
+  }
+};
 
 const blockersStation = async (projectKey) => {
   const base = { id: 'blockers', label: 'Blockers', evidence: [] };
@@ -84,11 +121,13 @@ const sampleStations = () => [
   },
 ];
 
-export const buildStations = async (projectKey) => [
-  dataTrustStation(),
-  await blockersStation(projectKey),
-  ...sampleStations(),
-];
+export const buildStations = async (projectKey) => {
+  const [trust, blockers] = await Promise.all([
+    dataTrustStation(projectKey),
+    blockersStation(projectKey),
+  ]);
+  return [trust, blockers, ...sampleStations()];
+};
 
 export const summarize = (stations) => {
   const trust = stations.find((station) => station.id === 'data-trust');

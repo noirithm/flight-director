@@ -1,10 +1,10 @@
 import api, { route } from '@forge/api';
 
-export const searchIssues = async (jql, limit = 50) => {
+const search = async (jql, fields, limit) => {
   const response = await api
     .asUser()
     .requestJira(
-      route`/rest/api/3/search/jql?jql=${jql}&fields=summary,status&maxResults=${limit}`
+      route`/rest/api/3/search/jql?jql=${jql}&fields=${fields.join(',')}&maxResults=${limit}`
     );
 
   if (!response.ok) {
@@ -13,9 +13,17 @@ export const searchIssues = async (jql, limit = 50) => {
   }
 
   const body = await response.json();
-  return body.issues.map((issue) => ({
+  return body.issues;
+};
+
+export const searchIssues = async (jql, limit = 50) => {
+  const issues = await search(jql, ['summary', 'status'], limit);
+  return issues.map((issue) => ({
     key: issue.key,
     summary: issue.fields.summary,
     status: issue.fields.status ? issue.fields.status.name : null,
   }));
 };
+
+export const searchIssueFields = (jql, fields, limit = 100) =>
+  search(jql, fields, limit);
