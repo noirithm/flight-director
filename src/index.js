@@ -1,5 +1,5 @@
 import Resolver from '@forge/resolver';
-import { buildStations, summarize } from './stations';
+import { buildStations, summarize } from './stations/index';
 
 const resolver = new Resolver();
 
