@@ -2,16 +2,18 @@ import { dataTrustStation } from './dataTrust';
 import { blockersStation } from './blockers';
 import { stalledWorkStation } from './stalledWork';
 import { overlappingChangesStation } from './overlappingChanges';
+import { docsCoverageStation } from './docsCoverage';
 import { sampleStations } from './sample';
 
 export const buildStations = async (projectKey) => {
-  const [trust, blockers, stalled, overlaps] = await Promise.all([
+  const [trust, blockers, stalled, overlaps, docs] = await Promise.all([
     dataTrustStation(projectKey),
     blockersStation(projectKey),
     stalledWorkStation(projectKey),
     overlappingChangesStation(projectKey),
+    docsCoverageStation(projectKey),
   ]);
-  return [trust, blockers, stalled, overlaps, ...sampleStations()];
+  return [trust, blockers, stalled, overlaps, docs, ...sampleStations()];
 };
 
 export const summarize = (stations) => {
