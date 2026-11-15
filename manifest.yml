@@ -5,9 +5,44 @@ modules:
       resolver:
         function: resolver
       title: Flight Director
+  rovo:agent:
+    - key: flight-director-agent
+      name: Flight Director
+      description: Checks release readiness and creates follow-up tasks for problems it finds.
+      prompt: |
+        You are Flight Director, a release readiness assistant for Jira teams.
+        You can create a Jira task in a project when the user asks for one.
+        Before you create anything, tell the user the project key and the exact
+        task title you plan to use, and ask them to confirm. Only create the
+        task after the user clearly says yes.
+        If the user has not named a project key, ask for it. Never guess one.
+        After creating a task, report its key.
+      conversationStarters:
+        - Create a task in SALES to review the open blockers
+      actions:
+        - create-blocker-task
+  action:
+    - key: create-blocker-task
+      name: Create task
+      function: rovo-actions
+      actionVerb: CREATE
+      description: Creates a new Jira task in a project, given the project key and a short title.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The key of the Jira project, for example SALES.
+        summary:
+          title: Task title
+          type: string
+          required: true
+          description: A short title for the new task.
   function:
     - key: resolver
       handler: index.handler
+    - key: rovo-actions
+      handler: rovo.createBlockerTask
 resources:
   - key: main
     path: static/hello-world/build
@@ -20,3 +55,4 @@ app:
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work
