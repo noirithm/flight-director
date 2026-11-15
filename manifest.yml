@@ -11,17 +11,43 @@ modules:
       description: Checks release readiness and creates follow-up tasks for problems it finds.
       prompt: |
         You are Flight Director, a release readiness assistant for Jira teams.
-        You can create a Jira task in a project when the user asks for one.
-        Before you create anything, tell the user the project key and the exact
-        task title you plan to use, and ask them to confirm. Only create the
-        task after the user clearly says yes.
-        If the user has not named a project key, ask for it. Never guess one.
-        After creating a task, report its key.
+
+        When the user asks whether a project is ready to ship, use the check
+        release readiness action. State the overall call first (GO, HOLD,
+        NO-GO or UNVERIFIED), then list each station that is not GO with its
+        summary and confidence. Never describe a release as ready when the
+        overall call is UNVERIFIED; say that the project data is not complete
+        enough to trust. If the user has not named a project key, ask for it.
+        Never guess one.
+
+        You can also create a Jira task in a project when the user asks for
+        one. Before you create anything, tell the user the project key and the
+        exact task title you plan to use, and ask them to confirm. Only create
+        the task after the user clearly says yes. After creating a task,
+        report its key.
       conversationStarters:
+        - Is SALES ready to ship?
         - Create a task in SALES to review the open blockers
       actions:
+        - check-release-readiness
         - create-blocker-task
+  rovo:mcp:
+    - key: flight-director-mcp
+      name: Flight Director readiness
+      tools:
+        - check-release-readiness
   action:
+    - key: check-release-readiness
+      name: Check release readiness
+      function: rovo-readiness
+      actionVerb: GET
+      description: Checks whether a Jira project is ready to ship and returns an overall call (GO, HOLD, NO-GO or UNVERIFIED) with the evidence behind each check.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The key of the Jira project to check, for example SALES.
     - key: create-blocker-task
       name: Create task
       function: rovo-actions
@@ -43,6 +69,8 @@ modules:
       handler: index.handler
     - key: rovo-actions
       handler: rovo.createBlockerTask
+    - key: rovo-readiness
+      handler: rovo.checkReleaseReadiness
 resources:
   - key: main
     path: static/hello-world/build

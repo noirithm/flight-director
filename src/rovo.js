@@ -1,6 +1,21 @@
 import api, { route } from '@forge/api';
+import { buildStations, summarize } from './stations/index';
 
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]+$/;
+
+const CALLS = {
+  go: 'GO',
+  hold: 'HOLD',
+  nogo: 'NO-GO',
+  unverified: 'UNVERIFIED',
+};
+
+const resolveProjectKey = (payload) => {
+  const jira = (payload.context && payload.context.jira) || {};
+  return String(jira.projectKey || payload.projectKey || '')
+    .trim()
+    .toUpperCase();
+};
 
 const findIssueTypeId = async (projectKey) => {
   const response = await api
@@ -24,10 +39,7 @@ const findIssueTypeId = async (projectKey) => {
 };
 
 export const createBlockerTask = async (payload) => {
-  const jira = (payload.context && payload.context.jira) || {};
-  const projectKey = String(jira.projectKey || payload.projectKey || '')
-    .trim()
-    .toUpperCase();
+  const projectKey = resolveProjectKey(payload);
   const summary = String(payload.summary || '').trim().slice(0, 200);
 
   if (!PROJECT_KEY.test(projectKey)) {
@@ -71,5 +83,35 @@ export const createBlockerTask = async (payload) => {
   } catch (error) {
     console.error(error);
     return { created: false, error: 'The task could not be created.' };
+  }
+};
+
+const compactStation = (station) => ({
+  station: station.label,
+  verdict: CALLS[station.verdict],
+  confidence: station.confidence,
+  summary: station.summary,
+  issues: (station.evidence || []).slice(0, 5).map((issue) => issue.key),
+});
+
+export const checkReleaseReadiness = async (payload) => {
+  const projectKey = resolveProjectKey(payload);
+
+  if (!PROJECT_KEY.test(projectKey)) {
+    return {
+      error: 'A valid Jira project key is needed, for example SALES.',
+    };
+  }
+
+  try {
+    const stations = await buildStations(projectKey);
+    return {
+      project: projectKey,
+      overall: CALLS[summarize(stations)],
+      stations: stations.map(compactStation),
+    };
+  } catch (error) {
+    console.error(error);
+    return { error: 'Release readiness could not be checked.' };
   }
 };
