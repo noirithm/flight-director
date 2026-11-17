@@ -5,29 +5,29 @@ export const analyzeOwnership = (issues) => {
   let assigned = 0;
 
   issues.forEach((issue) => {
-    const assignee = issue.fields.assignee;
+    const assignee = issue.assignee;
     if (!assignee) {
       return;
     }
     assigned += 1;
 
-    const person = people.get(assignee.accountId) || {
-      id: assignee.accountId,
-      name: assignee.displayName,
+    const person = people.get(assignee.id) || {
+      id: assignee.id,
+      name: assignee.name,
       count: 0,
     };
     person.count += 1;
-    people.set(assignee.accountId, person);
+    people.set(assignee.id, person);
 
-    (issue.fields.components || []).forEach((component) => {
-      const entry = components.get(component.name) || {
+    issue.components.forEach((name) => {
+      const entry = components.get(name) || {
         count: 0,
         owners: new Set(),
-        ownerName: assignee.displayName,
+        ownerName: assignee.name,
       };
       entry.count += 1;
-      entry.owners.add(assignee.accountId);
-      components.set(component.name, entry);
+      entry.owners.add(assignee.id);
+      components.set(name, entry);
     });
   });
 

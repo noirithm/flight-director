@@ -1,38 +1,31 @@
-import { dataTrustStation } from './dataTrust';
-import { blockersStation } from './blockers';
-import { stalledWorkStation } from './stalledWork';
-import { overlappingChangesStation } from './overlappingChanges';
-import { docsCoverageStation } from './docsCoverage';
-import { singleOwnerStation } from './singleOwner';
+import { loadLiveSnapshot } from '../snapshot.js';
+import { buildStationsFromSnapshot } from './compute.js';
+import { unverified } from './common.js';
 
-export const buildStations = (projectKey) =>
-  Promise.all([
-    dataTrustStation(projectKey),
-    blockersStation(projectKey),
-    stalledWorkStation(projectKey),
-    overlappingChangesStation(projectKey),
-    docsCoverageStation(projectKey),
-    singleOwnerStation(projectKey),
-  ]);
+export { buildStationsFromSnapshot, summarize } from './compute.js';
 
-export const summarize = (stations) => {
-  const trust = stations.find((station) => station.id === 'data-trust');
+const STATIONS = [
+  ['data-trust', 'Data Trust'],
+  ['blockers', 'Blockers'],
+  ['stalled-work', 'Stalled Work'],
+  ['overlapping-changes', 'Overlapping Changes'],
+  ['docs-coverage', 'Docs Coverage'],
+  ['single-owner', 'Single-Owner Risk'],
+];
 
-  if (
-    stations.some(
-      (station) => station.verdict === 'nogo' && station.confidence === 'high'
-    )
-  ) {
-    return 'nogo';
+const allUnverified = (summary) =>
+  STATIONS.map(([id, label]) => unverified({ id, label, evidence: [] }, summary));
+
+export const buildStations = async (projectKey) => {
+  if (!projectKey) {
+    return allUnverified('No project is selected, so nothing can be checked.');
   }
-  if (!trust || trust.verdict !== 'go' || trust.confidence === 'low') {
-    return 'unverified';
+
+  try {
+    const snapshot = await loadLiveSnapshot(projectKey);
+    return buildStationsFromSnapshot(snapshot);
+  } catch (error) {
+    console.error(error);
+    return allUnverified('Jira could not be read, so this station cannot give a verdict.');
   }
-  if (stations.some((station) => station.verdict === 'nogo')) {
-    return 'nogo';
-  }
-  if (stations.some((station) => station.verdict === 'hold')) {
-    return 'hold';
-  }
-  return 'go';
 };

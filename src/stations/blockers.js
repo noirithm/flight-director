@@ -1,40 +1,27 @@
-import { searchIssues } from '../jira';
-import { unverified } from './common';
+const BLOCKER_PRIORITIES = ['highest', 'blocker', 'critical'];
 
-export const blockersStation = async (projectKey) => {
+const isBlocker = (issue) =>
+  (issue.priority && BLOCKER_PRIORITIES.includes(issue.priority.toLowerCase())) ||
+  issue.labels.some((label) => label.toLowerCase() === 'blocker');
+
+export const blockersStation = (snapshot) => {
   const base = { id: 'blockers', label: 'Blockers', evidence: [] };
+  const blockers = snapshot.issues.filter(isBlocker);
 
-  if (!projectKey) {
-    return unverified(base, 'No project is selected, so blockers cannot be read.');
-  }
-
-  try {
-    const jql =
-      `project = "${projectKey}" AND statusCategory != Done ` +
-      `AND (priority = Highest OR labels = blocker) ORDER BY created DESC`;
-    const issues = await searchIssues(jql);
-
-    if (issues.length === 0) {
-      return {
-        ...base,
-        verdict: 'go',
-        confidence: 'high',
-        summary: 'No unresolved blocker issues in this project.',
-      };
-    }
-
+  if (blockers.length === 0) {
     return {
       ...base,
-      verdict: 'nogo',
+      verdict: 'go',
       confidence: 'high',
-      summary: `${issues.length} unresolved blocker issue${issues.length === 1 ? '' : 's'} in this project.`,
-      evidence: issues,
+      summary: 'No unresolved blocker issues in this project.',
     };
-  } catch (error) {
-    console.error(error);
-    return unverified(
-      base,
-      'Jira could not be read, so this station cannot give a verdict.'
-    );
   }
+
+  return {
+    ...base,
+    verdict: 'nogo',
+    confidence: 'high',
+    summary: `${blockers.length} unresolved blocker issue${blockers.length === 1 ? '' : 's'} in this project.`,
+    evidence: blockers.map(({ key, summary }) => ({ key, summary })),
+  };
 };

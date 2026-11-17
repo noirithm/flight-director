@@ -1,6 +1,6 @@
 import api, { route } from '@forge/api';
 
-const search = async (jql, fields, limit) => {
+export const searchIssueFields = async (jql, fields, limit = 100) => {
   const response = await api
     .asUser()
     .requestJira(
@@ -15,18 +15,6 @@ const search = async (jql, fields, limit) => {
   const body = await response.json();
   return body.issues;
 };
-
-export const searchIssues = async (jql, limit = 50) => {
-  const issues = await search(jql, ['summary', 'status'], limit);
-  return issues.map((issue) => ({
-    key: issue.key,
-    summary: issue.fields.summary,
-    status: issue.fields.status ? issue.fields.status.name : null,
-  }));
-};
-
-export const searchIssueFields = (jql, fields, limit = 100) =>
-  search(jql, fields, limit);
 
 export const getRemoteLinks = async (issueKey) => {
   const response = await api

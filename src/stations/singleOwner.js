@@ -1,10 +1,8 @@
-import { searchIssueFields } from '../jira';
-import { analyzeOwnership } from '../owners';
-import { unverified } from './common';
+import { analyzeOwnership } from '../owners.js';
+import { unverified } from './common.js';
 
 const MIN_ASSIGNED = 5;
 const CONCENTRATION_LIMIT = 50;
-const FETCH_LIMIT = 100;
 
 const confidenceFor = (assigned, total, truncated) => {
   const coverage = assigned / total;
@@ -17,73 +15,48 @@ const confidenceFor = (assigned, total, truncated) => {
   return truncated && level === 'high' ? 'medium' : level;
 };
 
-export const singleOwnerStation = async (projectKey) => {
+export const singleOwnerStation = (snapshot) => {
   const base = { id: 'single-owner', label: 'Single-Owner Risk', checks: [] };
+  const analysis = analyzeOwnership(snapshot.issues);
 
-  if (!projectKey) {
+  if (analysis.assigned < MIN_ASSIGNED) {
     return unverified(
       base,
-      'No project is selected, so ownership cannot be checked.'
+      `Only ${analysis.assigned} assigned open issues, which is too few to judge ownership.`
     );
   }
 
-  try {
-    const jql =
-      `project = "${projectKey}" AND statusCategory != Done ` +
-      `ORDER BY updated DESC`;
-    const issues = await searchIssueFields(
-      jql,
-      ['assignee', 'components'],
-      FETCH_LIMIT
-    );
-    const analysis = analyzeOwnership(issues);
+  const top = analysis.people[0];
+  const concentrated = top.share >= CONCENTRATION_LIMIT;
+  const owned = analysis.singleOwnerComponents;
 
-    if (analysis.assigned < MIN_ASSIGNED) {
-      return unverified(
-        base,
-        `Only ${analysis.assigned} assigned open issues, which is too few to judge ownership.`
-      );
-    }
+  const checks = analysis.people.slice(0, 3).map((person) => ({
+    id: `person-${person.id}`,
+    label: `${person.name} (of assigned)`,
+    percent: person.share,
+  }));
+  checks.push({
+    id: 'unassigned',
+    label: 'Unassigned (of all open)',
+    percent: analysis.unassignedPercent,
+  });
 
-    const top = analysis.people[0];
-    const concentrated = top.share >= CONCENTRATION_LIMIT;
-    const owned = analysis.singleOwnerComponents;
-    const truncated = issues.length >= FETCH_LIMIT;
-
-    const checks = analysis.people.slice(0, 3).map((person) => ({
-      id: `person-${person.id}`,
-      label: `${person.name} (of assigned)`,
-      percent: person.share,
-    }));
-    checks.push({
-      id: 'unassigned',
-      label: 'Unassigned (of all open)',
-      percent: analysis.unassignedPercent,
-    });
-
-    const parts = [
-      concentrated
-        ? `${top.name} holds ${top.share}% of assigned open work.`
-        : `Open work is spread across ${analysis.people.length} people; the largest share is ${top.share}%.`,
-    ];
-    if (owned.length > 0) {
-      parts.push(
-        `${owned.length} component${owned.length === 1 ? ' has' : 's have'} all assigned open work with one person.`
-      );
-    }
-
-    return {
-      ...base,
-      verdict: concentrated || owned.length > 0 ? 'hold' : 'go',
-      confidence: confidenceFor(analysis.assigned, analysis.total, truncated),
-      summary: parts.join(' '),
-      checks,
-    };
-  } catch (error) {
-    console.error(error);
-    return unverified(
-      base,
-      'Jira could not be read, so this station cannot give a verdict.'
+  const parts = [
+    concentrated
+      ? `${top.name} holds ${top.share}% of assigned open work.`
+      : `Open work is spread across ${analysis.people.length} people; the largest share is ${top.share}%.`,
+  ];
+  if (owned.length > 0) {
+    parts.push(
+      `${owned.length} component${owned.length === 1 ? ' has' : 's have'} all assigned open work with one person.`
     );
   }
+
+  return {
+    ...base,
+    verdict: concentrated || owned.length > 0 ? 'hold' : 'go',
+    confidence: confidenceFor(analysis.assigned, analysis.total, snapshot.truncated),
+    summary: parts.join(' '),
+    checks,
+  };
 };

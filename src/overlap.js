@@ -3,24 +3,22 @@ export const findOverlaps = (issues) => {
   let withComponent = 0;
 
   issues.forEach((issue) => {
-    const components = issue.fields.components || [];
-    if (components.length === 0) {
+    if (issue.components.length === 0) {
       return;
     }
     withComponent += 1;
 
-    const assignee = issue.fields.assignee;
     const entry = {
       key: issue.key,
-      summary: issue.fields.summary,
-      assigneeId: assignee ? assignee.accountId : null,
-      assigneeName: assignee ? assignee.displayName : null,
+      summary: issue.summary,
+      assigneeId: issue.assignee ? issue.assignee.id : null,
+      assigneeName: issue.assignee ? issue.assignee.name : null,
     };
 
-    components.forEach((component) => {
-      const entries = byComponent.get(component.name) || [];
+    issue.components.forEach((name) => {
+      const entries = byComponent.get(name) || [];
       entries.push(entry);
-      byComponent.set(component.name, entries);
+      byComponent.set(name, entries);
     });
   });
 

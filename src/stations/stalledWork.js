@@ -1,45 +1,32 @@
-import { searchIssues } from '../jira';
-import { unverified } from './common';
+import { DAY_MS, isInProgress } from './common.js';
 
 const STALLED_DAYS = 7;
 
-export const stalledWorkStation = async (projectKey) => {
+export const stalledWorkStation = (snapshot, now = new Date()) => {
   const base = { id: 'stalled-work', label: 'Stalled Work', evidence: [] };
 
-  if (!projectKey) {
-    return unverified(
-      base,
-      'No project is selected, so stalled work cannot be read.'
-    );
-  }
+  const stalled = snapshot.issues
+    .filter(isInProgress)
+    .filter(
+      (issue) =>
+        issue.updated && now - new Date(issue.updated) >= STALLED_DAYS * DAY_MS
+    )
+    .sort((a, b) => new Date(a.updated) - new Date(b.updated));
 
-  try {
-    const jql =
-      `project = "${projectKey}" AND statusCategory = "In Progress" ` +
-      `AND updated <= -${STALLED_DAYS}d ORDER BY updated ASC`;
-    const issues = await searchIssues(jql);
-
-    if (issues.length === 0) {
-      return {
-        ...base,
-        verdict: 'go',
-        confidence: 'high',
-        summary: `Nothing in progress has gone ${STALLED_DAYS} days without an update.`,
-      };
-    }
-
+  if (stalled.length === 0) {
     return {
       ...base,
-      verdict: 'hold',
+      verdict: 'go',
       confidence: 'high',
-      summary: `${issues.length} in-progress issue${issues.length === 1 ? ' has' : 's have'} had no update for ${STALLED_DAYS}+ days.`,
-      evidence: issues,
+      summary: `Nothing in progress has gone ${STALLED_DAYS} days without an update.`,
     };
-  } catch (error) {
-    console.error(error);
-    return unverified(
-      base,
-      'Jira could not be read, so this station cannot give a verdict.'
-    );
   }
+
+  return {
+    ...base,
+    verdict: 'hold',
+    confidence: 'high',
+    summary: `${stalled.length} in-progress issue${stalled.length === 1 ? ' has' : 's have'} had no update for ${STALLED_DAYS}+ days.`,
+    evidence: stalled.map(({ key, summary }) => ({ key, summary })),
+  };
 };

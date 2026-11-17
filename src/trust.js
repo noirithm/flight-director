@@ -2,9 +2,6 @@ const STALE_DAYS = 30;
 const MIN_ISSUES = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const parseJiraDate = (value) =>
-  new Date(String(value).replace(/([+-]\d\d)(\d\d)$/, '$1:$2'));
-
 const percent = (count, total) => Math.round((count / total) * 100);
 
 export const scoreTrust = (issues, now = new Date()) => {
@@ -14,12 +11,13 @@ export const scoreTrust = (issues, now = new Date()) => {
     return { total, enough: false, score: 0, checks: [] };
   }
 
-  const assigned = issues.filter((issue) => issue.fields.assignee).length;
+  const assigned = issues.filter((issue) => issue.assignee).length;
   const withComponents = issues.filter(
-    (issue) => (issue.fields.components || []).length > 0
+    (issue) => issue.components.length > 0
   ).length;
   const fresh = issues.filter(
-    (issue) => now - parseJiraDate(issue.fields.updated) <= STALE_DAYS * DAY_MS
+    (issue) =>
+      issue.updated && now - new Date(issue.updated) <= STALE_DAYS * DAY_MS
   ).length;
 
   const checks = [
