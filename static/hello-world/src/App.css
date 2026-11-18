@@ -132,3 +132,46 @@
 .station__checks li {
   margin-bottom: 2px;
 }
+
+.modes {
+  display: inline-flex;
+  margin-bottom: 16px;
+  border: 1px solid #dcdfe4;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.modes__button {
+  padding: 8px 16px;
+  border: 0;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: #172b4d;
+  cursor: pointer;
+}
+
+.modes__button--active {
+  background: #0c66e4;
+  color: #fff;
+  font-weight: 600;
+}
+
+.banner {
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  border-left: 4px solid #0c66e4;
+  border-radius: 4px;
+  background: #e9f2ff;
+  font-size: 14px;
+}
+
+.hint {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #44546f;
+}
+
+.station__key {
+  font-weight: 600;
+}

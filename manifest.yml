@@ -19,6 +19,9 @@ modules:
         overall call is UNVERIFIED; say that the project data is not complete
         enough to trust. If the user has not named a project key, ask for it.
         Never guess one.
+        If the user asks for the sample or demo release, call the check
+        release readiness action with mode set to sample, and say clearly
+        that the answer is for built-in sample data and not a real project.
 
         You can also create a Jira task in a project when the user asks for
         one. Before you create anything, tell the user the project key and the
@@ -27,6 +30,7 @@ modules:
         report its key.
       conversationStarters:
         - Is SALES ready to ship?
+        - Check the sample release
         - Create a task in SALES to review the open blockers
       actions:
         - check-release-readiness
@@ -48,6 +52,11 @@ modules:
           type: string
           required: true
           description: The key of the Jira project to check, for example SALES.
+        mode:
+          title: Data mode
+          type: string
+          required: false
+          description: Set to sample to check the built-in sample release instead of a real project. Leave empty for real data.
     - key: create-blocker-task
       name: Create task
       function: rovo-actions

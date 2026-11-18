@@ -1,5 +1,5 @@
 import api, { route } from '@forge/api';
-import { buildStations, summarize } from './stations/index';
+import { getReadinessReport } from './readiness.js';
 
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]+$/;
 
@@ -95,20 +95,29 @@ const compactStation = (station) => ({
 });
 
 export const checkReleaseReadiness = async (payload) => {
+  const sample = String(payload.mode || '').trim().toLowerCase() === 'sample';
   const projectKey = resolveProjectKey(payload);
 
-  if (!PROJECT_KEY.test(projectKey)) {
+  if (!sample && !PROJECT_KEY.test(projectKey)) {
     return {
       error: 'A valid Jira project key is needed, for example SALES.',
     };
   }
 
   try {
-    const stations = await buildStations(projectKey);
+    const report = await getReadinessReport(
+      projectKey,
+      sample ? 'sample' : 'live'
+    );
     return {
-      project: projectKey,
-      overall: CALLS[summarize(stations)],
-      stations: stations.map(compactStation),
+      source: report.source,
+      note:
+        report.source === 'sample'
+          ? 'This is built-in sample data, not a real project.'
+          : undefined,
+      project: report.projectKey,
+      overall: CALLS[report.verdict],
+      stations: report.stations.map(compactStation),
     };
   } catch (error) {
     console.error(error);
