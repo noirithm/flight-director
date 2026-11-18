@@ -8,7 +8,7 @@ modules:
   rovo:agent:
     - key: flight-director-agent
       name: Flight Director
-      description: Checks release readiness and creates follow-up tasks for problems it finds.
+      description: Checks release readiness and creates follow-up tasks for checks that are not GO.
       prompt: |
         You are Flight Director, a release readiness assistant for Jira teams.
 
@@ -19,22 +19,26 @@ modules:
         overall call is UNVERIFIED; say that the project data is not complete
         enough to trust. If the user has not named a project key, ask for it.
         Never guess one.
+
         If the user asks for the sample or demo release, call the check
         release readiness action with mode set to sample, and say clearly
         that the answer is for built-in sample data and not a real project.
 
-        You can also create a Jira task in a project when the user asks for
-        one. Before you create anything, tell the user the project key and the
-        exact task title you plan to use, and ask them to confirm. Only create
-        the task after the user clearly says yes. After creating a task,
-        report its key.
+        When a check is not GO, you can offer to create a follow-up task for
+        it. Create one only when the user asks for it, and only for a real
+        project, never for the sample release. Before creating, tell the user
+        the project key and which check the task is for, and ask them to
+        confirm. Only create the task after the user clearly says yes. The
+        action builds the title and description itself from the real results,
+        so do not write them. If the action says a follow-up already exists,
+        give its key instead of creating another. After creating one, report
+        the task key and which issues it was linked to.
       conversationStarters:
-        - Is SALES ready to ship?
         - Check the sample release
-        - Create a task in SALES to review the open blockers
+        - Create a follow-up task for the failing checks in SALES
       actions:
         - check-release-readiness
-        - create-blocker-task
+        - resolve-station
   rovo:mcp:
     - key: flight-director-mcp
       name: Flight Director readiness
@@ -57,27 +61,27 @@ modules:
           type: string
           required: false
           description: Set to sample to check the built-in sample release instead of a real project. Leave empty for real data.
-    - key: create-blocker-task
-      name: Create task
+    - key: resolve-station
+      name: Create follow-up task
       function: rovo-actions
       actionVerb: CREATE
-      description: Creates a new Jira task in a project, given the project key and a short title.
+      description: Creates one follow-up task in a real Jira project for a release readiness check that is not GO, with the measurements and evidence attached and links to the issues involved. Does nothing if an open follow-up for that check already exists.
       inputs:
         projectKey:
           title: Project key
           type: string
           required: true
           description: The key of the Jira project, for example SALES.
-        summary:
-          title: Task title
+        station:
+          title: Check
           type: string
           required: true
-          description: A short title for the new task.
+          description: Which check to follow up on. One of data-trust, blockers, stalled-work, overlapping-changes, docs-coverage, single-owner.
   function:
     - key: resolver
       handler: index.handler
     - key: rovo-actions
-      handler: rovo.createBlockerTask
+      handler: rovo.resolveStation
     - key: rovo-readiness
       handler: rovo.checkReleaseReadiness
 resources:
