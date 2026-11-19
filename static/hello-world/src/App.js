@@ -1,6 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke, router } from '@forge/bridge';
 import './App.css';
+
+const POLL_MS = 10000;
+const MAX_POLLS = 360;
+const FLASH_MS = 2500;
 
 const VERDICTS = {
   go: { symbol: '✓', label: 'GO' },
@@ -19,6 +23,13 @@ const MODES = [
   { id: 'live', label: 'Live data' },
   { id: 'sample', label: 'Sample release' },
 ];
+
+const formatTime = (date) =>
+  date.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
 
 function Evidence({ issues, linkable }) {
   return (
@@ -55,12 +66,12 @@ function Checks({ checks }) {
   );
 }
 
-function Station({ station, index, linkable }) {
+function Station({ station, index, linkable, changed }) {
   const verdict = VERDICTS[station.verdict];
 
   return (
     <li
-      className={`station station--${station.verdict}`}
+      className={`station station--${station.verdict}${changed ? ' station--changed' : ''}`}
       style={{ '--i': index }}
     >
       <span className="station__badge" aria-hidden="true">
@@ -104,28 +115,110 @@ function App() {
   const [mode, setMode] = useState('live');
   const [report, setReport] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [changed, setChanged] = useState([]);
+  const [paused, setPaused] = useState(false);
+
+  const currentMode = useRef(mode);
+  const verdicts = useRef({});
+  const version = useRef(null);
+  const polls = useRef(0);
+
+  const load = useCallback(
+    (quiet) => {
+      const requested = mode;
+      if (!quiet) {
+        setReport(null);
+      }
+      setFailed(false);
+
+      return invoke('getReadiness', { mode: requested })
+        .then((result) => {
+          if (currentMode.current !== requested) {
+            return;
+          }
+
+          const previous = verdicts.current;
+          const flips = quiet
+            ? result.stations
+                .filter(
+                  (station) =>
+                    previous[station.id] && previous[station.id] !== station.verdict
+                )
+                .map((station) => station.id)
+            : [];
+
+          verdicts.current = Object.fromEntries(
+            result.stations.map((station) => [station.id, station.verdict])
+          );
+          version.current = result.version || null;
+          setReport(result);
+          setUpdatedAt(new Date());
+          if (flips.length > 0) {
+            setChanged(flips);
+          }
+        })
+        .catch(() => {
+          if (!quiet && currentMode.current === requested) {
+            setFailed(true);
+          }
+        });
+    },
+    [mode]
+  );
 
   useEffect(() => {
-    let active = true;
-    setReport(null);
-    setFailed(false);
+    currentMode.current = mode;
+    verdicts.current = {};
+    version.current = null;
+    polls.current = 0;
+    setPaused(false);
+    setChanged([]);
+    load(false);
+  }, [mode, load]);
 
-    invoke('getReadiness', { mode })
-      .then((result) => {
-        if (active) {
-          setReport(result);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setFailed(true);
-        }
-      });
+  useEffect(() => {
+    if (mode !== 'live') {
+      return undefined;
+    }
 
-    return () => {
-      active = false;
-    };
-  }, [mode]);
+    const timer = setInterval(async () => {
+      if (document.hidden) {
+        return;
+      }
+      if (polls.current >= MAX_POLLS) {
+        setPaused(true);
+        return;
+      }
+      polls.current += 1;
+
+      try {
+        const result = await invoke('getVersion');
+        const latest = result.version || null;
+        if (latest !== version.current) {
+          load(true);
+        }
+      } catch (error) {
+        // A failed check is retried on the next tick.
+      }
+    }, POLL_MS);
+
+    return () => clearInterval(timer);
+  }, [mode, load]);
+
+  useEffect(() => {
+    if (changed.length === 0) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setChanged([]), FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [changed]);
+
+  const refresh = () => {
+    polls.current = 0;
+    setPaused(false);
+    load(true);
+  };
 
   const toolbar = <ModeSwitch mode={mode} onChange={setMode} />;
 
@@ -169,6 +262,16 @@ function App() {
           <span aria-hidden="true">{overall.symbol}</span> {overall.label}
         </p>
       </header>
+      {!isSample && (
+        <p className="live" role="status">
+          {paused
+            ? 'Live updates paused. '
+            : `Live · updated ${updatedAt ? formatTime(updatedAt) : ''} `}
+          <button type="button" className="station__link" onClick={refresh}>
+            Refresh
+          </button>
+        </p>
+      )}
       {!isSample && report.verdict === 'unverified' && (
         <p className="hint">
           Not much data here yet?{' '}
@@ -188,6 +291,7 @@ function App() {
             station={station}
             index={index}
             linkable={!isSample}
+            changed={changed.includes(station.id)}
           />
         ))}
       </ul>

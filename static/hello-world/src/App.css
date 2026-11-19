@@ -175,3 +175,23 @@
 .station__key {
   font-weight: 600;
 }
+
+.station {
+  transition: box-shadow 1.2s ease;
+}
+
+.station--changed {
+  box-shadow: 0 0 0 4px rgba(12, 102, 228, 0.45);
+}
+
+.live {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: #44546f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .station {
+    transition: none;
+  }
+}

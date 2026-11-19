@@ -77,6 +77,13 @@ modules:
           type: string
           required: true
           description: Which check to follow up on. One of data-trust, blockers, stalled-work, overlapping-changes, docs-coverage, single-owner.
+  trigger:
+    - key: issue-change-trigger
+      function: issue-changed
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+        - avi:jira:deleted:issue
   function:
     - key: resolver
       handler: index.handler
@@ -84,6 +91,8 @@ modules:
       handler: rovo.resolveStation
     - key: rovo-readiness
       handler: rovo.checkReleaseReadiness
+    - key: issue-changed
+      handler: changes.onIssueChanged
 resources:
   - key: main
     path: static/hello-world/build
@@ -97,3 +106,4 @@ permissions:
   scopes:
     - read:jira-work
     - write:jira-work
+    - storage:app
