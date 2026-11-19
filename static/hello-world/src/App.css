@@ -3,29 +3,37 @@
   margin: 0 auto;
   padding: 24px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #172b4d;
+  color: var(--ds-text, #172b4d);
+}
+
+.board button:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 2px;
 }
 
 .board__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 16px;
   padding: 20px 24px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   border-radius: 8px;
   color: #fff;
 }
 
 .board__title {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
 }
 
 .board__call {
   margin: 0;
-  font-size: 28px;
+  font-size: clamp(22px, 4vw, 28px);
   font-weight: 700;
   letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .board__header--go { background: #1f845a; }
@@ -33,9 +41,49 @@
 .board__header--nogo { background: #c9372c; }
 .board__header--unverified { background: #626f86; }
 
+.modes {
+  display: inline-flex;
+  margin-bottom: 16px;
+  border: 1px solid var(--ds-border, #dcdfe4);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.modes__button {
+  padding: 8px 16px;
+  border: 0;
+  background: var(--ds-surface, #fff);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ds-text, #172b4d);
+  cursor: pointer;
+}
+
+.modes__button--active {
+  background: var(--ds-background-brand-bold, #0c66e4);
+  color: var(--ds-text-inverse, #fff);
+  font-weight: 600;
+}
+
+.banner {
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  border-left: 4px solid var(--ds-border-information, #0c66e4);
+  border-radius: 4px;
+  background: var(--ds-background-information, #e9f2ff);
+  font-size: 14px;
+}
+
+.hint,
+.live {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--ds-text-subtle, #44546f);
+}
+
 .stations {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 16px;
   align-items: start;
   padding: 0;
@@ -47,13 +95,22 @@
   display: flex;
   gap: 14px;
   padding: 16px;
-  border: 1px solid #dcdfe4;
+  border: 1px solid var(--ds-border, #dcdfe4);
   border-left-width: 6px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--ds-surface-raised, #fff);
   opacity: 0;
   animation: report 400ms ease forwards;
   animation-delay: calc(var(--i) * 400ms);
+  transition: box-shadow 1.2s ease;
+}
+
+.station--open {
+  grid-column: 1 / -1;
+}
+
+.station--changed {
+  box-shadow: 0 0 0 4px rgba(12, 102, 228, 0.45);
 }
 
 .station--go { border-left-color: #1f845a; }
@@ -78,28 +135,36 @@
 .station--nogo .station__badge { background: #c9372c; }
 .station--unverified .station__badge { background: #626f86; }
 
-.station__label { margin: 0; font-size: 16px; }
-.station__verdict { margin: 2px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; }
-.station__summary { margin: 0 0 8px; font-size: 14px; }
-.station__confidence { margin: 0; font-size: 12px; color: #626f86; }
-
-.status {
-  padding: 24px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+.station__body {
+  min-width: 0;
+  flex: 1;
 }
 
-@keyframes report {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+.station__label {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .station {
-    opacity: 1;
-    animation: none;
-  }
+.station__verdict {
+  margin: 2px 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
+.station__summary {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.station__confidence {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--ds-text-subtle, #626f86);
+}
+
+.station__checks,
 .station__evidence {
   padding: 0;
   margin: 0 0 8px;
@@ -107,91 +172,91 @@
   font-size: 13px;
 }
 
+.station__checks li,
 .station__evidence li {
   margin-bottom: 4px;
+  overflow-wrap: anywhere;
 }
 
-.station__link {
+.station__evidence--all {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.station__link,
+.station__toggle {
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
-  color: #0c66e4;
+  color: var(--ds-link, #0c66e4);
   cursor: pointer;
   text-decoration: underline;
 }
 
-.station__checks {
-  padding: 0;
-  margin: 0 0 8px;
-  list-style: none;
-  font-size: 13px;
-}
-
-.station__checks li {
-  margin-bottom: 2px;
-}
-
-.modes {
-  display: inline-flex;
-  margin-bottom: 16px;
-  border: 1px solid #dcdfe4;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.modes__button {
-  padding: 8px 16px;
-  border: 0;
-  background: #fff;
-  font: inherit;
-  font-size: 14px;
-  color: #172b4d;
-  cursor: pointer;
-}
-
-.modes__button--active {
-  background: #0c66e4;
-  color: #fff;
+.station__link {
   font-weight: 600;
 }
 
-.banner {
-  padding: 12px 16px;
-  margin: 0 0 16px;
-  border-left: 4px solid #0c66e4;
-  border-radius: 4px;
-  background: #e9f2ff;
-  font-size: 14px;
-}
-
-.hint {
-  margin: 0 0 16px;
-  font-size: 14px;
-  color: #44546f;
+.station__toggle {
+  font-size: 13px;
 }
 
 .station__key {
   font-weight: 600;
 }
 
-.station {
-  transition: box-shadow 1.2s ease;
+.station__details {
+  margin-top: 12px;
 }
 
-.station--changed {
-  box-shadow: 0 0 0 4px rgba(12, 102, 228, 0.45);
-}
-
-.live {
-  margin: 0 0 16px;
+.station__rule {
+  padding: 8px 12px;
+  margin: 0 0 8px;
+  border-radius: 4px;
+  background: var(--ds-background-neutral, #f1f2f4);
   font-size: 13px;
-  color: #44546f;
+}
+
+.station__count {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ds-text-subtle, #626f86);
+}
+
+.status {
+  padding: 24px 0;
+  margin: 0;
+}
+
+.skeleton {
+  height: 130px;
+  border-radius: 8px;
+  background: var(--ds-background-neutral, #f1f2f4);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes report {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .station {
+    opacity: 1;
+    animation: none;
     transition: none;
+  }
+
+  .skeleton {
+    animation: none;
   }
 }

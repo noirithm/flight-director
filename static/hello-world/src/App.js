@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { invoke, router } from '@forge/bridge';
+import { invoke, router, view } from '@forge/bridge';
+import { RULES } from './rules';
 import './App.css';
 
 const POLL_MS = 10000;
 const MAX_POLLS = 360;
 const FLASH_MS = 2500;
+const PREVIEW_COUNT = 3;
 
 const VERDICTS = {
   go: { symbol: '✓', label: 'GO' },
@@ -24,6 +26,8 @@ const MODES = [
   { id: 'sample', label: 'Sample release' },
 ];
 
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
 const formatTime = (date) =>
   date.toLocaleTimeString([], {
     hour: '2-digit',
@@ -31,10 +35,10 @@ const formatTime = (date) =>
     second: '2-digit',
   });
 
-function Evidence({ issues, linkable }) {
+function Evidence({ issues, linkable, scroll }) {
   return (
-    <ul className="station__evidence">
-      {issues.slice(0, 3).map((issue) => (
+    <ul className={`station__evidence${scroll ? ' station__evidence--all' : ''}`}>
+      {issues.map((issue) => (
         <li key={issue.key}>
           {linkable ? (
             <button
@@ -66,28 +70,57 @@ function Checks({ checks }) {
   );
 }
 
-function Station({ station, index, linkable, changed }) {
+function Station({ station, index, linkable, changed, open, onToggle }) {
   const verdict = VERDICTS[station.verdict];
+  const evidence = station.evidence || [];
+  const panelId = `details-${station.id}`;
+
+  let toggleLabel = 'Details';
+  if (open) {
+    toggleLabel = 'Hide details';
+  } else if (evidence.length > PREVIEW_COUNT) {
+    toggleLabel = `Details (${plural(evidence.length, 'issue')})`;
+  }
 
   return (
     <li
-      className={`station station--${station.verdict}${changed ? ' station--changed' : ''}`}
+      className={`station station--${station.verdict}${changed ? ' station--changed' : ''}${open ? ' station--open' : ''}`}
       style={{ '--i': index }}
     >
       <span className="station__badge" aria-hidden="true">
         {verdict.symbol}
       </span>
       <div className="station__body">
-        <h3 className="station__label">{station.label}</h3>
+        <h2 className="station__label">{station.label}</h2>
         <p className="station__verdict">{verdict.label}</p>
         <p className="station__summary">{station.summary}</p>
         {station.checks && station.checks.length > 0 && (
           <Checks checks={station.checks} />
         )}
-        {station.evidence && station.evidence.length > 0 && (
-          <Evidence issues={station.evidence} linkable={linkable} />
+        {!open && evidence.length > 0 && (
+          <Evidence issues={evidence.slice(0, PREVIEW_COUNT)} linkable={linkable} />
         )}
         <p className="station__confidence">{CONFIDENCE[station.confidence]}</p>
+        <button
+          type="button"
+          className="station__toggle"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+        >
+          {toggleLabel}
+        </button>
+        <div id={panelId} className="station__details" hidden={!open}>
+          <p className="station__rule">
+            <strong>How this is decided.</strong> {RULES[station.id]}
+          </p>
+          {evidence.length > 0 && (
+            <>
+              <p className="station__count">{plural(evidence.length, 'issue')}</p>
+              <Evidence issues={evidence} linkable={linkable} scroll />
+            </>
+          )}
+        </div>
       </div>
     </li>
   );
@@ -111,6 +144,16 @@ function ModeSwitch({ mode, onChange }) {
   );
 }
 
+function Skeleton() {
+  return (
+    <ul className="stations" aria-hidden="true">
+      {[0, 1, 2, 3, 4, 5].map((slot) => (
+        <li key={slot} className="skeleton" />
+      ))}
+    </ul>
+  );
+}
+
 function App() {
   const [mode, setMode] = useState('live');
   const [report, setReport] = useState(null);
@@ -118,11 +161,20 @@ function App() {
   const [updatedAt, setUpdatedAt] = useState(null);
   const [changed, setChanged] = useState([]);
   const [paused, setPaused] = useState(false);
+  const [openId, setOpenId] = useState(null);
 
   const currentMode = useRef(mode);
   const verdicts = useRef({});
   const version = useRef(null);
   const polls = useRef(0);
+
+  useEffect(() => {
+    try {
+      Promise.resolve(view.theme.enable()).catch(() => {});
+    } catch (error) {
+      // Theming is optional; the board keeps its fallback colours.
+    }
+  }, []);
 
   const load = useCallback(
     (quiet) => {
@@ -174,6 +226,7 @@ function App() {
     polls.current = 0;
     setPaused(false);
     setChanged([]);
+    setOpenId(null);
     load(false);
   }, [mode, load]);
 
@@ -226,7 +279,12 @@ function App() {
     return (
       <main className="board">
         {toolbar}
-        <p className="status">Readiness data could not be loaded.</p>
+        <p className="status" role="alert">
+          Readiness data could not be loaded.{' '}
+          <button type="button" className="station__link" onClick={() => load(false)}>
+            Retry
+          </button>
+        </p>
       </main>
     );
   }
@@ -238,6 +296,7 @@ function App() {
         <p className="status" role="status">
           Checking release readiness…
         </p>
+        <Skeleton />
       </main>
     );
   }
@@ -292,6 +351,10 @@ function App() {
             index={index}
             linkable={!isSample}
             changed={changed.includes(station.id)}
+            open={openId === station.id}
+            onToggle={() =>
+              setOpenId(openId === station.id ? null : station.id)
+            }
           />
         ))}
       </ul>
