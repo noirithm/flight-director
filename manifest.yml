@@ -97,6 +97,15 @@ resources:
   - key: main
     path: static/hello-world/build
 app:
+  rovo:
+    tag: flightdr
+    description: Release readiness checks for Jira projects, with evidence for each check
+    keywords:
+      - release
+      - readiness
+      - go-no-go
+      - blockers
+      - jira
   runtime:
     name: nodejs24.x
     memoryMB: 256
