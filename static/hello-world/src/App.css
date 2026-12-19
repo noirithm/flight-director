@@ -260,3 +260,8 @@
     animation: none;
   }
 }
+
+.board__header .board__title,
+.board__header .board__call {
+  color: #fff;
+}
