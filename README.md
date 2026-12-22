@@ -11,7 +11,7 @@ Install the app from the link on the project's Devpost page. The board and the b
 ## The checks
 
 - Data Trust: how complete the open issues are (assignee, component, recent update). Below 80% the board will not say GO.
-- Blockers: unresolved issues labelled blocker or with the highest priorities.
+- Blockers: unresolved issues marked as blockers (the label blocker, priority Blocker, or a "Blocks" link) make the call NO-GO. Priority Highest alone gives HOLD.
 - Stalled Work: in-progress issues with no update for 7 days or more.
 - Overlapping Changes: components with in-progress work assigned to different people.
 - Docs Coverage: in-progress issues linked to a Confluence page.
