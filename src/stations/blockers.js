@@ -1,27 +1,50 @@
-const BLOCKER_PRIORITIES = ['highest', 'blocker', 'critical'];
+const lower = (value) => String(value || '').toLowerCase();
 
-const isBlocker = (issue) =>
-  (issue.priority && BLOCKER_PRIORITIES.includes(issue.priority.toLowerCase())) ||
-  issue.labels.some((label) => label.toLowerCase() === 'blocker');
+const isMarkedBlocker = (issue) =>
+  lower(issue.priority) === 'blocker' ||
+  issue.labels.some((label) => lower(label) === 'blocker') ||
+  (issue.blocks || []).length > 0;
+
+const isHighestPriority = (issue) => lower(issue.priority) === 'highest';
+
+const brief = ({ key, summary }) => ({ key, summary });
 
 export const blockersStation = (snapshot) => {
   const base = { id: 'blockers', label: 'Blockers', evidence: [] };
-  const blockers = snapshot.issues.filter(isBlocker);
 
-  if (blockers.length === 0) {
+  const marked = snapshot.issues.filter(isMarkedBlocker);
+  const high = snapshot.issues.filter(
+    (issue) => !isMarkedBlocker(issue) && isHighestPriority(issue)
+  );
+
+  if (marked.length > 0) {
+    const extra =
+      high.length > 0
+        ? ` ${high.length} more ${high.length === 1 ? 'has' : 'have'} the highest priority.`
+        : '';
     return {
       ...base,
-      verdict: 'go',
+      verdict: 'nogo',
       confidence: 'high',
-      summary: 'No unresolved blocker issues in this project.',
+      summary: `${marked.length} unresolved issue${marked.length === 1 ? ' is' : 's are'} marked as ${marked.length === 1 ? 'a blocker' : 'blockers'}.${extra}`,
+      evidence: [...marked.map(brief), ...high.map(brief)],
+    };
+  }
+
+  if (high.length > 0) {
+    return {
+      ...base,
+      verdict: 'hold',
+      confidence: 'medium',
+      summary: `No issue is marked as a blocker, but ${high.length} unresolved issue${high.length === 1 ? ' has' : 's have'} the highest priority.`,
+      evidence: high.map(brief),
     };
   }
 
   return {
     ...base,
-    verdict: 'nogo',
+    verdict: 'go',
     confidence: 'high',
-    summary: `${blockers.length} unresolved blocker issue${blockers.length === 1 ? '' : 's'} in this project.`,
-    evidence: blockers.map(({ key, summary }) => ({ key, summary })),
+    summary: 'No unresolved issues are marked as blockers.',
   };
 };

@@ -2,7 +2,7 @@ export const RULES = {
   'data-trust':
     'Scores how complete the open issues are: an assignee set, a component set, and an update in the last 30 days. At 80% or more the data is trusted. Below that the board will not say GO. With fewer than 5 open issues there is too little to judge.',
   blockers:
-    'Counts unresolved issues with the priority Highest, Blocker or Critical, or the label blocker. Any blocker makes the release NO-GO.',
+    'NO-GO when an unresolved issue is marked as a blocker: it carries the label blocker, has the priority Blocker, or blocks another unresolved issue through a "Blocks" link. If none is marked but some unresolved issues have the priority Highest, the check says HOLD. Priority alone never makes a release NO-GO, because teams use it in different ways.',
   'stalled-work':
     'Lists in-progress issues that have had no update for 7 days or more. Work that is not moving is a release risk.',
   'overlapping-changes':

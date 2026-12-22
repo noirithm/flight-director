@@ -16,7 +16,7 @@ const ROWS = [
   ['SAMPLE-1', 'Fix payment retry loop', IN_PROGRESS, 'Highest', 'Payments', 'priya', 1, true],
   ['SAMPLE-2', 'Checkout crashes on saved cards', IN_PROGRESS, 'Highest', 'Checkout', 'marcus', 2, false],
   ['SAMPLE-3', 'Update tax rules for EU orders', IN_PROGRESS, 'Medium', 'Payments', 'priya', 12, false],
-  ['SAMPLE-4', 'Fix search ranking regression', IN_PROGRESS, 'High', 'Search', 'sofia', 3, true],
+  ['SAMPLE-4', 'Fix search ranking regression', IN_PROGRESS, 'Highest', 'Search', 'sofia', 3, true],
   ['SAMPLE-5', 'Redesign checkout summary', IN_PROGRESS, 'Medium', 'Checkout', 'tomas', 2, true],
   ['SAMPLE-6', 'Rewrite onboarding email copy', IN_PROGRESS, 'Low', 'Onboarding', 'aiko', 9, false],
   ['SAMPLE-7', 'Export reports as CSV', IN_PROGRESS, 'Medium', 'Reporting', 'aiko', 1, true],
@@ -33,6 +33,11 @@ const ROWS = [
   ['SAMPLE-18', 'Add audit logging', TO_DO, 'Medium', 'Checkout', 'marcus', 10, null],
 ];
 
+const EXTRAS = {
+  'SAMPLE-1': { blocks: ['SAMPLE-10'] },
+  'SAMPLE-2': { labels: ['blocker'] },
+};
+
 export const buildSampleSnapshot = (now = new Date()) => ({
   source: 'sample',
   projectKey: 'SAMPLE',
@@ -45,7 +50,8 @@ export const buildSampleSnapshot = (now = new Date()) => ({
       summary,
       statusCategory,
       priority,
-      labels: [],
+      labels: (EXTRAS[key] && EXTRAS[key].labels) || [],
+      blocks: (EXTRAS[key] && EXTRAS[key].blocks) || [],
       components: component ? [component] : [],
       assignee: person ? PEOPLE[person] : null,
       updated: new Date(now.getTime() - daysAgo * DAY_MS).toISOString(),
